@@ -1,0 +1,190 @@
+{
+  "name": "Clima Automatizado",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        -128
+      ],
+      "id": "9a6f30ff-5389-479b-a277-94af45cd2e19",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -112,
+        48
+      ],
+      "id": "73bee37a-8607-44ae-9592-39d491b28e71",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=7.125&longitude=-73.1198&current_weather=true",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        160,
+        -48
+      ],
+      "id": "ee0b0cfd-6be0-485f-b9ea-9edecd97fbce",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Capturamos la respuesta del HTTP Request\nconst weather = $input.all()[0].json.current_weather;\n\n// Retornamos el arreglo envolviendo nuestros datos en \"json\"\nreturn [{\n  json: {\n    temperatura: weather.temperature,\n    viento: weather.windspeed,\n    mensaje: `Temperatura actual ${weather.temperature}°C con viento de ${weather.windspeed} km/h`\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        368,
+        -48
+      ],
+      "id": "c78328e8-dda9-4399-a11a-425ad7d03e02",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5-nano",
+          "mode": "list",
+          "cachedResultName": "GPT-5-NANO"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=Genera un mensaje corto y amigable para enviar por Telegram con el siguiente clima:\n\n{{$json[\"mensaje\"]}}\nolvida en contexto anterior siempre."
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        576,
+        -48
+      ],
+      "id": "3eb6e4d6-b28e-4460-91ef-479d9961d806",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "Q2dleMvaWT9RvF6E",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "7926820081",
+        "text": "={{ $json.output[0].content[0].text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        -48
+      ],
+      "id": "144ee781-0f55-4649-8e80-5634de647979",
+      "name": "Send a text message",
+      "webhookId": "d8b9a6aa-6d23-4b76-b8f7-0d87e1fecda0",
+      "credentials": {
+        "telegramApi": {
+          "id": "nUTkZR8tA3gjOXVI",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "cb74d613-0177-4f16-8db3-e9cf60c0533c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2f6606582d534ec8d255806f86b640ec391277baaca6e5105c7855169f0ed678"
+  },
+  "id": "eTRDqlzzWVTtRCZs",
+  "tags": []
+}
